@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PASURUAN SOLAR-GIS | Kesesuaian PLTS Skala Besar</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet.js CSS & JS -->
+  <link rel="stylesheet" href="css/leaflet.css" />
+  <script src="js/leaflet.js"></script>
+
+  <!-- Plotly.js via CDN -->
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- ===================================================================== -->
+  <!-- 21 LAYER DATA GEOJSON HASIL EKSPOR QGIS2WEB (FOLDER data/)            -->
+  <!-- ===================================================================== -->
+  <script src="data/Batas_kabPasuruan_0.js"></script>
+  <script src="data/Batas_kecamatan_poly_1.js"></script>
+  <script src="data/skenario1_2.js"></script>
+  <script src="data/skenario2_3.js"></script>
+  <script src="data/reclass_kabellistrik_fix_4.js"></script>
+  <script src="data/reclass_ghi_5.js"></script>
+  <script src="data/reclass_dem_6.js"></script>
+  <script src="data/reclass_hurs_7.js"></script>
+  <script src="data/reclass_tas_8.js"></script>
+  <script src="data/reclass_pemukiman_9.js"></script>
+  <script src="data/hutanlahantinggi_10.js"></script>
+  <script src="data/hutanlahanrendah_11.js"></script>
+  <script src="data/hutanmangrove_12.js"></script>
+  <script src="data/sawah_13.js"></script>
+  <script src="data/sungai_14.js"></script>
+  <script src="data/danau_15.js"></script>
+  <script src="data/empang_16.js"></script>
+  <script src="data/reclass_jalan_17.js"></script>
+  <script src="data/pemukiman_500m_18.js"></script>
+  <script src="data/kabellistrik_100m_19.js"></script>
+  <script src="data/jalan_100m_20.js"></script>
+
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #38bdf8;
+      border-radius: 9999px;
+    }
+
+    .leaflet-popup-content-wrapper {
+      border-radius: 12px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.25);
+      padding: 0;
+      overflow: hidden;
+    }
+    .leaflet-popup-content {
+      margin: 0;
+      min-width: 280px;
+    }
+    .leaflet-control-scale-line {
+      border-color: #1d4ed8;
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      font-weight: 600;
+    }
+    .kecamatan-label {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 700;
+      text-shadow: 1px 1px 2px #0f172a, -1px -1px 2px #0f172a, 1px -1px 2px #0f172a, -1px 1px 2px #0f172a;
+      pointer-events: none;
+    }
+
+    /* Background Gambar PLTS dengan Overlay Gelap & Neon Glow */
+    .solar-neon-bg {
+      background-color: #040b1a;
+      background-image:
+        radial-gradient(circle at 20% 25%, rgba(14, 165, 233, 0.24), transparent 45%),
+        radial-gradient(circle at 80% 75%, rgba(37, 99, 235, 0.28), transparent 50%),
+        linear-gradient(135deg, rgba(4, 11, 26, 0.88) 0%, rgba(7, 21, 48, 0.84) 55%, rgba(3, 10, 24, 0.92) 100%),
+        url('https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=2000&q=80');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+    }
+
+    .neon-card {
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.22), inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    .neon-btn {
+      box-shadow: 0 0 22px rgba(14, 165, 233, 0.55);
+    }
+    .neon-btn:hover {
+      box-shadow: 0 0 32px rgba(56, 189, 248, 0.85);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-800">
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: LANDING PAGE (NEON SOLAR FARM + LIVE PREVIEW SKENARIO 1)      -->
+  <!-- ===================================================================== -->
+  <div id="landing-view" class="min-h-screen flex flex-col justify-between solar-neon-bg text-white overflow-y-auto">
+
+    <!-- Top Navbar Transparan Neon -->
+    <nav class="sticky top-0 z-40 bg-slate-950/65 backdrop-blur-md border-b border-cyan-500/25 px-6 py-3.5">
+      <div class="max-w-7xl mx-auto flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-white text-blue-600 flex items-center justify-center shadow-[0_0_15px_rgba(56,189,248,0.7)]">
+            <i data-lucide="zap" class="w-5 h-5 fill-current"></i>
+          </div>
+          <div>
+            <span class="font-extrabold text-white text-sm tracking-wide block">PASURUAN SOLAR-GIS</span>
+            <span class="text-[11px] text-cyan-300 font-medium block">Spatial Decision Support System</span>
+          </div>
+        </div>
+
+        <button onclick="openWebGIS()"
+          class="px-4 py-2 rounded-full bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white text-xs font-bold neon-btn transition cursor-pointer flex items-center gap-1.5">
+          <span>Buka Peta Interaktif</span>
+          <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Main Hero Grid: Kiri Judul & CTA | Kanan Live Interactive Map Preview -->
+    <main class="max-w-7xl w-full mx-auto px-6 py-10 lg:py-12 grid lg:grid-cols-12 gap-8 items-center">
+
+      <!-- Kolom Kiri (5 Kolom) -->
+      <div class="lg:col-span-5 space-y-6">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-950/80 border border-cyan-400/40 text-cyan-300 text-xs font-semibold shadow-[0_0_15px_rgba(34,211,238,0.2)]">
+          <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+          <span>Pemodelan Spasial Energi Terbarukan &bull; GIS-AHP-MCDA</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-4xl lg:text-[42px] font-black text-white tracking-tight leading-[1.15]">
+          Pemetaan Kesesuaian Lokasi <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-sky-400 to-blue-400 drop-shadow-[0_0_18px_rgba(56,189,248,0.45)]">PLTS Skala Besar</span> Kabupaten Pasuruan
+        </h1>
+
+        <p class="text-sm text-slate-200/90 leading-relaxed">
+          Platform eksplorasi geospasial interaktif untuk mengidentifikasi zona optimal pengembangan Pembangkit Listrik Tenaga Surya (&gt;5 MW) melalui integrasi 9 parameter klimatologi, topografi, dan infrastruktur dengan penyaringan kawasan lindung serta Lahan Pertanian Pangan Berkelanjutan (LP2B).
+        </p>
+
+        <div class="pt-1">
+          <button onclick="openWebGIS()"
+            class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 via-sky-500 to-cyan-400 text-slate-950 font-extrabold text-sm neon-btn transition cursor-pointer inline-flex items-center gap-2.5">
+            <i data-lucide="compass" class="w-4 h-4"></i>
+            <span>Jelajahi WebGIS Interaktif</span>
+          </button>
+        </div>
+
+        <!-- Identitas Pembuat (Author Badge) -->
+        <div class="pt-3 border-t border-cyan-500/20 flex items-start gap-3">
+          <div class="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 p-0.5 shrink-0 shadow-[0_0_12px_rgba(56,189,248,0.5)] mt-0.5">
+            <div class="w-full h-full rounded-full bg-slate-900 flex items-center justify-center text-cyan-300 font-black text-xs">
+              ZZ
+            </div>
+          </div>
+          <div class="text-xs space-y-0.5">
+            <span class="text-cyan-400 font-semibold block text-[10px] uppercase tracking-wider">Dikembangkan Oleh</span>
+            <span class="font-bold text-white block text-sm">Zenedine Zidane</span>
+            <span class="font-mono text-[11px] text-cyan-200/90 block">26/589453/PTK/17371</span>
+            <span class="text-slate-300/90 text-[11px] leading-snug block pt-0.5">
+              Program Magister Teknik Geomatika, Fakultas Teknik, Universitas Gadjah Mada, Yogyakarta
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kolom Kanan (7 Kolom): Live Interactive Map Window (Menampilkan Batas Kab, Kec & Skenario 1) -->
+      <div class="lg:col-span-7">
+        <div class="rounded-2xl bg-slate-900/90 border border-cyan-400/40 neon-card overflow-hidden">
+          <!-- Window Top Bar -->
+          <div class="px-4 py-2.5 bg-slate-950/90 border-b border-cyan-500/25 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              <span class="ml-2 text-[11px] font-mono text-cyan-300/90">Live Preview</span>
+            </div>
+            <button onclick="openWebGIS()"
+              class="text-[11px] font-bold text-cyan-300 hover:text-white flex items-center gap-1 cursor-pointer">
+              <span>Layar Penuh</span>
+              <i data-lucide="maximize-2" class="w-3 h-3"></i>
+            </button>
+          </div>
+
+          <!-- Interactive Mini Map Container -->
+          <div class="relative h-[380px] sm:h-[430px] w-full">
+            <div id="hero-preview-map" class="w-full h-full z-10"></div>
+
+            <!-- Floating Mini Card di Kiri Atas Peta Preview -->
+            <div class="absolute top-3 left-3 z-20 w-56 bg-slate-950/85 backdrop-blur-md border border-cyan-400/40 rounded-xl p-3 text-white shadow-lg space-y-2">
+              <div class="flex items-center gap-2 border-b border-cyan-500/20 pb-1.5">
+                <div class="w-6 h-6 rounded-md bg-white text-blue-600 flex items-center justify-center">
+                  <i data-lucide="zap" class="w-3.5 h-3.5 fill-current"></i>
+                </div>
+                <div>
+                  <span class="text-xs font-extrabold block leading-none">SOLAR-GIS</span>
+                  <span class="text-[9px] text-cyan-300">Kab. Pasuruan</span>
+                </div>
+              </div>
+
+              <div class="space-y-1 text-[10px]">
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Luas Wilayah:</span>
+                  <span class="font-bold text-white">1.493,29 km²</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Lahan Tersedia:</span>
+                  <span class="font-bold text-cyan-300">277,50 km² (18,58%)</span>
+                </div>
+                <div class="flex justify-between">
+                  <span class="text-slate-400">Sangat Sesuai (S1):</span>
+                  <span class="font-bold text-amber-300">38,42 km²</span>
+                </div>
+              </div>
+
+              <button onclick="openWebGIS()"
+                class="w-full py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-[11px] transition cursor-pointer flex items-center justify-center gap-1">
+                <span>Eksplorasi Semua Layer</span>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: FULL INTERACTIVE WEBGIS DASHBOARD                             -->
+  <!-- ===================================================================== -->
+  <div id="webgis-view" class="hidden flex-col h-screen w-screen overflow-hidden select-none bg-white">
+
+    <!-- 1. TOP HEADER BAR -->
+    <header class="h-14 bg-white border-b border-blue-200 px-4 flex items-center justify-between z-30 shadow-xs shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-white border-2 border-blue-600 text-blue-600 flex items-center justify-center shadow-[0_0_12px_rgba(37,99,235,0.28)] shrink-0">
+          <i data-lucide="zap" class="w-5 h-5 fill-current"></i>
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm md:text-base font-bold text-slate-900 truncate leading-tight">
+            Analisis Kesesuaian Lokasi Pembangkit Listrik Tenaga Surya (PLTS) Skala Besar Berbasis GIS-AHP-MCDA
+          </h1>
+          <p class="text-xs text-slate-500 truncate">
+            Wilayah Studi: Kabupaten Pasuruan, Provinsi Jawa Timur Kapasitas &gt; 5 MW
+          </p>
+        </div>
+      </div>
+
+      <!-- Tombol Kembali ke Beranda & Toggle Panel -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="showLandingPage()" title="Kembali ke Halaman Beranda"
+          class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition cursor-pointer">
+          <i data-lucide="home" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Beranda</span>
+        </button>
+
+        <button id="btn-toggle-sidebar" onclick="toggleSidebar()" title="Buka/Tutup Panel Analitik"
+          class="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition cursor-pointer">
+          <i id="icon-sidebar" data-lucide="panel-right-close" class="w-4 h-4"></i>
+          <span class="hidden lg:inline" id="label-sidebar">Tutup Panel</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT WORKSPACE (65% Map Left | 35% Analytics Sidebar Right) -->
+    <main class="flex-1 flex overflow-hidden relative">
+
+      <!-- 2. MAIN MAP CANVAS -->
+      <section id="map-section" class="w-full lg:w-[65%] h-full relative transition-all duration-300">
+        <div id="map" class="w-full h-full z-10"></div>
+
+        <!-- Floating Layer Panel ("Layer Peta") -->
+        <div id="layer-panel" class="absolute top-3 left-3 z-20 w-80 bg-white/95 backdrop-blur-md rounded-xl shadow-lg border border-blue-200 flex flex-col max-h-[calc(100%-64px)] transition-all">
+          <!-- Header Layer Peta -->
+          <div class="px-3.5 py-2.5 border-b border-blue-200 flex items-center justify-between bg-blue-600 text-white rounded-t-xl">
+            <div class="flex items-center gap-2">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+              <span class="text-xs font-bold uppercase tracking-wider">Layer Peta</span>
+            </div>
+            <button onclick="toggleLayerControl()" class="p-1 text-blue-100 hover:text-white rounded hover:bg-blue-700 cursor-pointer" title="Lipat/Bentangkan Layer">
+              <i id="layer-collapse-icon" data-lucide="chevron-up" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Body Layer Peta -->
+          <div id="layer-panel-body" class="p-3 overflow-y-auto space-y-3 text-xs">
+
+            <!-- Peta Dasar -->
+            <div>
+              <p class="font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-md py-1 uppercase text-[11px] tracking-wider mb-1.5 text-center">Peta Dasar</p>
+              <div class="bg-blue-50/30 p-2 rounded-lg border border-blue-100">
+                <label class="flex items-center gap-2 cursor-pointer py-0.5">
+                  <input type="radio" name="basemap" value="satellite" checked class="accent-blue-600">
+                  <span class="text-slate-700 font-medium">Esri World Imagery</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Peta Hasil Utama (Default Skenario 1 Tercentang) -->
+            <div class="border-t border-blue-100 pt-2.5">
+              <p class="font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-md py-1 uppercase text-[11px] tracking-wider mb-1.5 text-center">Peta Hasil Utama</p>
+              <div class="space-y-1.5">
+                <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-blue-50/70 border border-transparent has-[:checked]:border-blue-300 has-[:checked]:bg-blue-50/50">
+                  <input type="checkbox" id="chk-skenario1" checked onchange="toggleLayer('skenario1', this.checked)" class="mt-0.5 accent-blue-600">
+                  <div>
+                    <span class="font-semibold text-slate-800 block leading-snug">Kesesuaian PLTS – Skenario 1</span>
+                    <span class="text-[10px] text-slate-500">Bobot Literatur Ruiz dkk., 2020 (CR = 4,2%)</span>
+                  </div>
+                </label>
+                <label class="flex items-start gap-2 cursor-pointer p-1.5 rounded-lg hover:bg-blue-50/70 border border-transparent has-[:checked]:border-blue-300 has-[:checked]:bg-blue-50/50">
+                  <input type="checkbox" id="chk-skenario2" onchange="toggleLayer('skenario2', this.checked)" class="mt-0.5 accent-blue-600">
+                  <div>
+                    <span class="font-semibold text-slate-800 block leading-snug">Kesesuaian PLTS – Skenario 2</span>
+                    <span class="text-[10px] text-slate-500">Adaptasi Topografi Lokal (CR = 2,4%)</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Administrasi & Kriteria -->
+            <div class="border-t border-blue-100 pt-2.5">
+              <p class="font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-md py-1 uppercase text-[11px] tracking-wider mb-1.5 text-center">Administrasi &amp; Kriteria</p>
+              <div class="space-y-1.5">
+                <label class="flex items-center gap-2 cursor-pointer py-0.5">
+                  <input type="checkbox" id="chk-batas_kab" checked onchange="toggleLayer('batas_kab', this.checked)" class="accent-blue-600">
+                  <span class="w-2.5 h-2.5 rounded-xs border-2 border-slate-900 inline-block shrink-0"></span>
+                  <span class="text-slate-700 font-medium">Batas Kabupaten Pasuruan</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer py-0.5">
+                  <input type="checkbox" id="chk-batas_kec" checked onchange="toggleLayer('batas_kec', this.checked)" class="accent-blue-600">
+                  <span class="w-2.5 h-2.5 rounded-xs border border-slate-500 border-dashed inline-block shrink-0"></span>
+                  <span class="text-slate-700 font-medium">Batas Kecamatan (24 Kecamatan)</span>
+                </label>
+
+                <div class="pt-1 border-t border-slate-100 space-y-1.5">
+                  <label class="flex items-start gap-2 cursor-pointer py-0.5">
+                    <input type="checkbox" id="chk-ghi" onchange="toggleLayer('ghi', this.checked)" class="mt-0.5 accent-blue-600">
+                    <span class="text-slate-700 leading-tight"><strong>GHI</strong> – Radiasi Matahari Horizontal Global (3,32–5,82 kWh/m²/hari)</span>
+                  </label>
+                  <label class="flex items-start gap-2 cursor-pointer py-0.5">
+                    <input type="checkbox" id="chk-tas" onchange="toggleLayer('tas', this.checked)" class="mt-0.5 accent-blue-600">
+                    <span class="text-slate-700 leading-tight"><strong>TAS</strong> – Suhu Udara Dekat Permukaan (8,25–27,28 °C)</span>
+                  </label>
+                  <label class="flex items-start gap-2 cursor-pointer py-0.5">
+                    <input type="checkbox" id="chk-hurs" onchange="toggleLayer('hurs', this.checked)" class="mt-0.5 accent-blue-600">
+                    <span class="text-slate-700 leading-tight"><strong>HURS</strong> – Kelembapan Relatif Udara (58,34–70,27%)</span>
+                  </label>
+                  <label class="flex items-start gap-2 cursor-pointer py-0.5">
+                    <input type="checkbox" id="chk-dem" onchange="toggleLayer('dem', this.checked)" class="mt-0.5 accent-blue-600">
+                    <span class="text-slate-700 leading-tight"><strong>DEMNAS</strong> – Elevasi / Ketinggian Lahan (-3,4–3.155,3 mdpl)</span>
+                  </label>
+                  <label class="flex items-start gap-2 cursor-pointer py-0.5">
+                    <input type="checkbox" id="chk-kabellistrik" onchange="toggleLayer('kabellistrik', this.checked)" class="mt-0.5 accent-blue-600">
+                    <span class="text-slate-700 leading-tight"><strong>Jarak Jaringan Listrik (G<sub>p</sub>)</strong> – Kedekatan Transmisi (&le;10 km)</span>
+                  </label>
+                  <label class="flex items-start gap-2 cursor-pointer py-0.5">
+                    <input type="checkbox" id="chk-jalan" onchange="toggleLayer('jalan', this.checked)" class="mt-0.5 accent-blue-600">
+                    <span class="text-slate-700 leading-tight"><strong>Jarak Jalan Utama (R<sub>p</sub>)</strong> – Aksesibilitas Jalan (&le;10 km)</span>
+                  </label>
+                  <label class="flex items-start gap-2 cursor-pointer py-0.5">
+                    <input type="checkbox" id="chk-pemukiman" onchange="toggleLayer('pemukiman', this.checked)" class="mt-0.5 accent-blue-600">
+                    <span class="text-slate-700 leading-tight"><strong>Jarak Permukiman (S<sub>p</sub>)</strong> – Kedekatan Permukiman (&le;10 km)</span>
+                  </label>
+
+                  <!-- Slope & Aspect (Privat / Terkunci) -->
+                  <div class="p-2 rounded-lg bg-blue-50/60 border border-blue-200 space-y-1.5">
+                    <label class="flex items-start gap-2 cursor-not-allowed opacity-75">
+                      <input type="checkbox" disabled class="mt-0.5">
+                      <span class="text-slate-600 leading-tight"><strong>Slope</strong> – Kemiringan Lereng (0–89,73°)</span>
+                    </label>
+                    <label class="flex items-start gap-2 cursor-not-allowed opacity-75">
+                      <input type="checkbox" disabled class="mt-0.5">
+                      <span class="text-slate-600 leading-tight"><strong>Aspect</strong> – Arah Hadap Lereng (0–360°)</span>
+                    </label>
+                    <p class="text-[10px] text-blue-800 bg-white border border-blue-200 rounded px-1.5 py-1 flex items-center gap-1">
+                      <i data-lucide="lock" class="w-3 h-3 shrink-0 text-blue-600"></i>
+                      <span>Data tersedia secara privat, silahkan hubungi pembuat.</span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Constraint Area -->
+            <div class="border-t border-blue-100 pt-2.5">
+              <p class="font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded-md py-1 uppercase text-[11px] tracking-wider mb-1.5 text-center">Constraint Area</p>
+              <div class="space-y-1.5">
+                <label class="flex items-center gap-2 cursor-pointer p-1.5 rounded-lg bg-rose-50 border border-rose-200">
+                  <input type="checkbox" id="chk-all_constraints" onchange="toggleAllConstraints(this.checked)" class="accent-rose-600">
+                  <span class="w-2.5 h-2.5 rounded-xs bg-rose-600 inline-block shrink-0"></span>
+                  <span class="text-rose-950 font-bold">Area Terlarang / Constraint (81,42%)</span>
+                </label>
+
+                <div class="pl-3 space-y-1 border-l-2 border-blue-200 ml-1.5">
+                  <label class="flex items-center gap-2 cursor-pointer py-0.5">
+                    <input type="checkbox" id="chk-hutan_tinggi" onchange="toggleLayer('hutan_tinggi', this.checked)" class="accent-blue-600">
+                    <span class="w-2.5 h-2.5 rounded-xs bg-emerald-800 inline-block shrink-0"></span>
+                    <span class="text-slate-600">Hutan Lahan Tinggi</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer py-0.5">
+                    <input type="checkbox" id="chk-hutan_rendah" onchange="toggleLayer('hutan_rendah', this.checked)" class="accent-blue-600">
+                    <span class="w-2.5 h-2.5 rounded-xs bg-emerald-600 inline-block shrink-0"></span>
+                    <span class="text-slate-600">Hutan Lahan Rendah</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer py-0.5">
+                    <input type="checkbox" id="chk-hutan_mangrove" onchange="toggleLayer('hutan_mangrove', this.checked)" class="accent-blue-600">
+                    <span class="w-2.5 h-2.5 rounded-xs bg-teal-600 inline-block shrink-0"></span>
+                    <span class="text-slate-600">Hutan Mangrove</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer py-0.5">
+                    <input type="checkbox" id="chk-sawah" onchange="toggleLayer('sawah', this.checked)" class="accent-blue-600">
+                    <span class="w-2.5 h-2.5 rounded-xs bg-lime-500 inline-block shrink-0"></span>
+                    <span class="text-slate-600">Sawah / LP2B (34.117,71 ha)</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer py-0.5">
+                    <input type="checkbox" id="chk-sungai" onchange="toggleLayer('sungai', this.checked)" class="accent-blue-600">
+                    <span class="w-2.5 h-2.5 rounded-xs bg-sky-500 inline-block shrink-0"></span>
+                    <span class="text-slate-600">Badan Air – Sungai</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer py-0.5">
+                    <input type="checkbox" id="chk-danau" onchange="toggleLayer('danau', this.checked)" class="accent-blue-600">
+                    <span class="w-2.5 h-2.5 rounded-xs bg-blue-500 inline-block shrink-0"></span>
+                    <span class="text-slate-600">Badan Air – Danau</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer py-0.5">
+                    <input type="checkbox" id="chk-empang" onchange="toggleLayer('empang', this.checked)" class="accent-blue-600">
+                    <span class="w-2.5 h-2.5 rounded-xs bg-cyan-500 inline-block shrink-0"></span>
+                    <span class="text-slate-600">Badan Air – Empang / Tambak</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer py-0.5">
+                    <input type="checkbox" id="chk-pemukiman_500m" onchange="toggleLayer('pemukiman_500m', this.checked)" class="accent-blue-600">
+                    <span class="w-2.5 h-2.5 rounded-xs bg-amber-500 inline-block shrink-0"></span>
+                    <span class="text-slate-600">Buffer Permukiman 500 m</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer py-0.5">
+                    <input type="checkbox" id="chk-kabellistrik_100m" onchange="toggleLayer('kabellistrik_100m', this.checked)" class="accent-blue-600">
+                    <span class="w-2.5 h-2.5 rounded-xs bg-purple-600 inline-block shrink-0"></span>
+                    <span class="text-slate-600">Buffer Kabel Listrik 100 m</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer py-0.5">
+                    <input type="checkbox" id="chk-jalan_100m" onchange="toggleLayer('jalan_100m', this.checked)" class="accent-blue-600">
+                    <span class="w-2.5 h-2.5 rounded-xs bg-rose-600 inline-block shrink-0"></span>
+                    <span class="text-slate-600">Buffer Jalan Utama 100 m</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Dynamic Legend Box -->
+        <div id="dynamic-legend" class="absolute bottom-8 right-3 z-20 bg-white/95 backdrop-blur-md p-3 rounded-xl shadow-lg border border-blue-200 max-w-xs text-xs space-y-2 max-h-64 overflow-y-auto">
+        </div>
+
+        <!-- Real-time Cursor Coordinate Bar -->
+        <div class="absolute bottom-2 left-3 z-20 bg-white/90 backdrop-blur-xs px-2.5 py-1 rounded-md shadow-xs border border-blue-200 text-[11px] font-mono text-slate-800 flex items-center gap-2">
+          <span class="text-blue-600 font-semibold">WGS84 / UTM 49S:</span>
+          <span id="cursor-coords">-7.75000° LS, 112.90000° BT</span>
+        </div>
+      </section>
+
+      <!-- 3. INTERACTIVE ANALYTICS & INFO SIDEBAR -->
+      <aside id="analytics-sidebar" class="w-full lg:w-[35%] h-full bg-white border-l border-slate-200 flex flex-col z-20 transition-all duration-300 shadow-xl lg:shadow-none">
+
+        <!-- 3 Navigation Tabs -->
+        <div class="grid grid-cols-3 border-b border-slate-200 bg-blue-50/50 p-1 gap-1 shrink-0">
+          <button id="tab-btn-ringkasan" onclick="switchTab('ringkasan')"
+            class="py-2 px-2 text-xs font-semibold rounded-lg bg-white text-blue-700 shadow-xs border border-blue-200 transition cursor-pointer flex items-center justify-center gap-1.5">
+            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
+            <span>Ringkasan</span>
+          </button>
+          <button id="tab-btn-grafik" onclick="switchTab('grafik')"
+            class="py-2 px-2 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white/60 transition cursor-pointer flex items-center justify-center gap-1.5">
+            <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i>
+            <span>Grafik Statistik</span>
+          </button>
+          <button id="tab-btn-metodologi" onclick="switchTab('metodologi')"
+            class="py-2 px-2 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white/60 transition cursor-pointer flex items-center justify-center gap-1.5">
+            <i data-lucide="database" class="w-3.5 h-3.5"></i>
+            <span>Metodologi</span>
+          </button>
+        </div>
+
+        <!-- Tab Content Container -->
+        <div class="flex-1 overflow-y-auto p-4 space-y-4">
+
+          <!-- TAB 1: RINGKASAN & HASIL -->
+          <div id="tab-ringkasan" class="space-y-4">
+            <div class="bg-gradient-to-br from-blue-50 to-sky-50/70 border border-blue-200 rounded-xl p-3.5">
+              <div class="flex items-center gap-2 text-blue-800 font-bold text-xs uppercase tracking-wider mb-1">
+                <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                <span>Deskripsi Analisis</span>
+              </div>
+              <p class="text-xs text-slate-700 leading-relaxed">
+                Pemodelan kesesuaian lokasi Pembangkit Listrik Tenaga Surya (PLTS) skala besar (&gt;5 MW) di Kabupaten Pasuruan mengintegrasikan 9 kriteria klimatologi, topografi, dan infrastruktur dengan penyaringan kawasan lindung, Lahan Pertanian Pangan Berkelanjutan (LP2B), serta zona penyangga permukiman, jaringan listrik, dan jalan utama.
+              </p>
+            </div>
+
+            <!-- KPI Cards Grid -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="p-3 rounded-xl border border-slate-200 bg-white shadow-2xs">
+                <span class="text-[11px] text-slate-500 block">Luas Wilayah</span>
+                <span class="text-lg font-extrabold text-slate-900">1.493,29 <span class="text-xs font-semibold text-slate-500">km²</span></span>
+                <span class="text-[10px] text-slate-400 block mt-0.5">24 Kecamatan (Kab. Pasuruan)</span>
+              </div>
+
+              <div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/40 shadow-2xs">
+                <span class="text-[11px] text-emerald-700 font-medium block">Area Tersedia (Available)</span>
+                <span class="text-lg font-extrabold text-emerald-800">277,50 <span class="text-xs font-semibold">km²</span></span>
+                <span class="text-[10px] text-emerald-600 font-semibold block mt-0.5">18,58% (81,42% Terlarang)</span>
+              </div>
+
+              <div class="p-3 rounded-xl border border-blue-200 bg-blue-50/50 shadow-2xs">
+                <span class="text-[11px] text-blue-800 font-medium block">Sangat Sesuai (Skenario 1)</span>
+                <span class="text-lg font-extrabold text-blue-700">38,42 <span class="text-xs font-semibold">km²</span></span>
+                <span class="text-[10px] text-blue-600 block mt-0.5">2,57% dari luas wilayah</span>
+              </div>
+
+              <div class="p-3 rounded-xl border border-red-200 bg-red-50/60 shadow-2xs">
+                <span class="text-[11px] text-red-800 font-medium block">Sangat Sesuai (Skenario 2)</span>
+                <span class="text-lg font-extrabold text-red-700">31,64 <span class="text-xs font-semibold">km²</span></span>
+                <span class="text-[10px] text-red-600 font-semibold block mt-0.5">2,12% (Seleksi Topografi Ketat)</span>
+              </div>
+            </div>
+
+            <!-- Rekomendasi Wilayah Terbaik -->
+            <div class="border border-slate-200 rounded-xl p-3.5 bg-white space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <i data-lucide="map-pin" class="w-4 h-4 text-blue-600"></i>
+                  <span>Rekomendasi Lokasi Prioritas (Skor 7–9)</span>
+                </h3>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">Best Suitable</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Peningkatan bobot kemiringan lereng pada <strong>Skenario 2</strong> menyusutkan luas kelas <em>Sangat Sesuai</em> sebesar <strong>17,65%</strong> (6,78 km²) untuk menghindari biaya <em>cut &amp; fill</em> perbukitan. Kandidat paling optimal terkonsentrasi di pesisir utara–timur laut:
+              </p>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button onclick="flyToKecamatan(7.665, 113.005)"
+                  class="flex items-center justify-between p-2 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/60 text-left transition cursor-pointer">
+                  <div>
+                    <span class="text-xs font-bold text-slate-800 block">Kec. Lekok</span>
+                    <span class="text-[10px] text-slate-500">GHI &gt; 5,6 kWh/m²/hr</span>
+                  </div>
+                  <i data-lucide="navigation" class="w-3.5 h-3.5 text-blue-600"></i>
+                </button>
+
+                <button onclick="flyToKecamatan(7.705, 113.070)"
+                  class="flex items-center justify-between p-2 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/60 text-left transition cursor-pointer">
+                  <div>
+                    <span class="text-xs font-bold text-slate-800 block">Kec. Nguling</span>
+                    <span class="text-[10px] text-slate-500">Dataran rendah datar</span>
+                  </div>
+                  <i data-lucide="navigation" class="w-3.5 h-3.5 text-blue-600"></i>
+                </button>
+
+                <button onclick="flyToKecamatan(7.725, 113.015)"
+                  class="flex items-center justify-between p-2 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/60 text-left transition cursor-pointer">
+                  <div>
+                    <span class="text-xs font-bold text-slate-800 block">Kec. Grati</span>
+                    <span class="text-[10px] text-slate-500">Dekat jaringan SUTT</span>
+                  </div>
+                  <i data-lucide="navigation" class="w-3.5 h-3.5 text-blue-600"></i>
+                </button>
+
+                <button onclick="flyToKecamatan(7.675, 112.955)"
+                  class="flex items-center justify-between p-2 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/60 text-left transition cursor-pointer">
+                  <div>
+                    <span class="text-xs font-bold text-slate-800 block">Kec. Rejoso</span>
+                    <span class="text-[10px] text-slate-500">Akses jalan arteri utama</span>
+                  </div>
+                  <i data-lucide="navigation" class="w-3.5 h-3.5 text-blue-600"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Tabel Ringkas Komparasi Skenario -->
+            <div class="border border-slate-200 rounded-xl overflow-hidden">
+              <div class="bg-blue-600 text-white px-3 py-2">
+                <h4 class="text-xs font-bold">Distribusi Kelas Kesesuaian (km² &amp; %)</h4>
+              </div>
+              <table class="w-full text-[11px] text-left">
+                <thead class="bg-slate-100/70 text-slate-600">
+                  <tr>
+                    <th class="py-1.5 px-2.5">Kelas (Skor)</th>
+                    <th class="py-1.5 px-2 text-right">Skenario 1</th>
+                    <th class="py-1.5 px-2.5 text-right">Skenario 2</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr>
+                    <td class="py-1.5 px-2.5 flex items-center gap-1.5">
+                      <span class="w-2.5 h-2.5 rounded-xs bg-[#fef0d9] border border-slate-300"></span>Kurang Sesuai (1–3)
+                    </td>
+                    <td class="py-1.5 px-2 text-right font-mono">4,16 (0,28%)</td>
+                    <td class="py-1.5 px-2.5 text-right font-mono">6,94 (0,46%)</td>
+                  </tr>
+                  <tr>
+                    <td class="py-1.5 px-2.5 flex items-center gap-1.5">
+                      <span class="w-2.5 h-2.5 rounded-xs bg-[#fdcc8a]"></span>Cukup Sesuai (3–5)
+                    </td>
+                    <td class="py-1.5 px-2 text-right font-mono">68,54 (4,59%)</td>
+                    <td class="py-1.5 px-2.5 text-right font-mono">79,36 (5,31%)</td>
+                  </tr>
+                  <tr>
+                    <td class="py-1.5 px-2.5 flex items-center gap-1.5">
+                      <span class="w-2.5 h-2.5 rounded-xs bg-[#fc8d59]"></span>Sesuai (5–7)
+                    </td>
+                    <td class="py-1.5 px-2 text-right font-mono">166,38 (11,14%)</td>
+                    <td class="py-1.5 px-2.5 text-right font-mono">159,56 (10,69%)</td>
+                  </tr>
+                  <tr class="bg-red-50/50 font-semibold">
+                    <td class="py-1.5 px-2.5 flex items-center gap-1.5 text-red-800">
+                      <span class="w-2.5 h-2.5 rounded-xs bg-[#b30000]"></span>Sangat Sesuai (7–9)
+                    </td>
+                    <td class="py-1.5 px-2 text-right font-mono text-red-800">38,42 (2,57%)</td>
+                    <td class="py-1.5 px-2.5 text-right font-mono text-red-800">31,64 (2,12%)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Identitas Penyusun di Panel Ringkasan -->
+            <div class="p-3 rounded-xl bg-blue-50/60 border border-blue-200 text-[11px] space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="text-blue-700 font-semibold text-[10px] uppercase tracking-wider">Penyusun &amp; Kontak Data Privat</span>
+                <span class="font-mono text-[10px] bg-white px-1.5 py-0.5 rounded border border-blue-200 text-blue-800 font-semibold">26/589453/PTK/17371</span>
+              </div>
+              <p class="font-bold text-slate-900 text-xs">Zenedine Zidane</p>
+              <p class="text-slate-600 text-[10px] leading-snug">
+                Program Magister Teknik Geomatika, Fakultas Teknik, Universitas Gadjah Mada, Yogyakarta
+              </p>
+            </div>
+          </div>
+
+          <!-- TAB 2: GRAFIK STATISTIK -->
+          <div id="tab-grafik" class="hidden space-y-4">
+            <div class="border border-slate-200 rounded-xl p-3.5 bg-white shadow-2xs">
+              <h3 class="text-xs font-bold text-slate-800 mb-0.5">1. Proporsi Ketersediaan Lahan Kab. Pasuruan</h3>
+              <p class="text-[11px] text-slate-500 mb-2">Luas Wilayah Administrasi: 1.493,29 km² (100%)</p>
+              <div id="chart-donut" class="w-full h-60"></div>
+            </div>
+
+            <div class="border border-slate-200 rounded-xl p-3.5 bg-white shadow-2xs">
+              <h3 class="text-xs font-bold text-slate-800 mb-0.5">2. Perbandingan Luas Kesesuaian PLTS (km²)</h3>
+              <p class="text-[11px] text-slate-500 mb-2">Skenario 1 (Ruiz dkk.) vs Skenario 2 (Adaptasi Topografi)</p>
+              <div id="chart-bar-suitability" class="w-full h-64"></div>
+            </div>
+
+            <div class="border border-slate-200 rounded-xl p-3.5 bg-white shadow-2xs">
+              <h3 class="text-xs font-bold text-slate-800 mb-0.5">3. Perbandingan Bobot Kriteria AHP</h3>
+              <p class="text-[11px] text-slate-500 mb-2">Konsistensi Matriks: CR S1 = 4,2% | CR S2 = 2,4% (&lt; 5%)</p>
+              <div id="chart-bar-ahp" class="w-full h-[350px]"></div>
+            </div>
+          </div>
+
+          <!-- TAB 3: METODOLOGI (TANPA KARTU METADATA SPASIAL LENGKAP) -->
+          <div id="tab-metodologi" class="hidden space-y-3.5 text-xs">
+            <div class="border border-blue-200 rounded-xl p-3.5 bg-blue-50/50 space-y-1.5">
+              <h3 class="font-bold text-blue-900 flex items-center gap-1.5">
+                <i data-lucide="cpu" class="w-4 h-4 text-blue-600"></i>
+                <span>Arsitektur Pemodelan GIS-AHP-MCDA</span>
+              </h3>
+              <p class="text-slate-700 leading-relaxed">
+                Seluruh layer diseragamkan ke sistem koordinat <strong>WGS 1984 UTM Zone 49S (EPSG:32749)</strong> dengan resolusi grid <strong>8,28 &times; 8,28 m</strong> mengacu pada DEMNAS BIG, kemudian diintegrasikan via <em>Weighted Linear Combination</em> (WLC): <code class="bg-white px-1 py-0.5 rounded border text-slate-800">S = &Sigma;(w<sub>i</sub> &middot; x<sub>i</sub>)</code> setelah dikalikan masker biner <em>Constraint Area</em>.
+              </p>
+            </div>
+
+            <!-- Tabel Perbandingan Bobot AHP Per Fitur -->
+            <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+              <div class="bg-blue-600 text-white px-3 py-2 flex items-center justify-between">
+                <h4 class="text-xs font-bold">Perbandingan Bobot AHP Per Fitur (Kriteria)</h4>
+                <span class="text-[10px] font-mono bg-white text-blue-800 px-1.5 py-0.5 rounded font-bold">CR &lt; 5%</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-[11px] text-left">
+                  <thead class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                    <tr>
+                      <th class="py-2 px-2.5">Kelompok &amp; Fitur Kriteria</th>
+                      <th class="py-2 px-2 text-right">Skenario 1<br><span class="text-[9px] font-normal text-slate-500">(Ruiz dkk.)</span></th>
+                      <th class="py-2 px-2 text-right">Skenario 2<br><span class="text-[9px] font-normal text-slate-500">(Topografi)</span></th>
+                      <th class="py-2 px-2.5 text-right">Selisih</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    <tr>
+                      <td class="py-1.5 px-2.5"><strong>GHI</strong> (Radiasi Surya)</td>
+                      <td class="py-1.5 px-2 text-right font-mono">0,250</td>
+                      <td class="py-1.5 px-2 text-right font-mono">0,250</td>
+                      <td class="py-1.5 px-2.5 text-right font-mono text-slate-400">0,000</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 px-2.5"><strong>TAS</strong> (Suhu Udara)</td>
+                      <td class="py-1.5 px-2 text-right font-mono">0,086</td>
+                      <td class="py-1.5 px-2 text-right font-mono">0,055</td>
+                      <td class="py-1.5 px-2.5 text-right font-mono text-rose-600">-0,031</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 px-2.5"><strong>HURS</strong> (Kelembapan Relatif)</td>
+                      <td class="py-1.5 px-2 text-right font-mono">0,019</td>
+                      <td class="py-1.5 px-2 text-right font-mono">0,025</td>
+                      <td class="py-1.5 px-2.5 text-right font-mono text-emerald-600">+0,006</td>
+                    </tr>
+                    <tr class="bg-blue-50/30">
+                      <td class="py-1.5 px-2.5"><strong>Elevasi</strong> (DEMNAS)</td>
+                      <td class="py-1.5 px-2 text-right font-mono">0,026</td>
+                      <td class="py-1.5 px-2 text-right font-mono font-semibold text-blue-800">0,050</td>
+                      <td class="py-1.5 px-2.5 text-right font-mono text-emerald-600">+0,024</td>
+                    </tr>
+                    <tr class="bg-blue-50/60">
+                      <td class="py-1.5 px-2.5"><strong>Kemiringan Lereng</strong> (Slope)</td>
+                      <td class="py-1.5 px-2 text-right font-mono">0,052</td>
+                      <td class="py-1.5 px-2 text-right font-mono font-bold text-blue-900">0,140</td>
+                      <td class="py-1.5 px-2.5 text-right font-mono font-bold text-emerald-700">+0,088</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 px-2.5"><strong>Arah Lereng</strong> (Aspect)</td>
+                      <td class="py-1.5 px-2 text-right font-mono">0,036</td>
+                      <td class="py-1.5 px-2 text-right font-mono">0,030</td>
+                      <td class="py-1.5 px-2.5 text-right font-mono text-rose-600">-0,006</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 px-2.5"><strong>Jarak Listrik</strong> (G<sub>p</sub>)</td>
+                      <td class="py-1.5 px-2 text-right font-mono">0,272</td>
+                      <td class="py-1.5 px-2 text-right font-mono">0,220</td>
+                      <td class="py-1.5 px-2.5 text-right font-mono text-rose-600">-0,052</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 px-2.5"><strong>Jarak Jalan</strong> (R<sub>p</sub>)</td>
+                      <td class="py-1.5 px-2 text-right font-mono">0,148</td>
+                      <td class="py-1.5 px-2 text-right font-mono">0,140</td>
+                      <td class="py-1.5 px-2.5 text-right font-mono text-rose-600">-0,008</td>
+                    </tr>
+                    <tr>
+                      <td class="py-1.5 px-2.5"><strong>Jarak Permukiman</strong> (S<sub>p</sub>)</td>
+                      <td class="py-1.5 px-2 text-right font-mono">0,111</td>
+                      <td class="py-1.5 px-2 text-right font-mono">0,090</td>
+                      <td class="py-1.5 px-2.5 text-right font-mono text-rose-600">-0,021</td>
+                    </tr>
+                  </tbody>
+                  <tfoot class="bg-slate-100 font-bold text-slate-800 border-t border-slate-200">
+                    <tr>
+                      <td class="py-1.5 px-2.5">Total Bobot (Consistency Ratio)</td>
+                      <td class="py-1.5 px-2 text-right font-mono">1,000 (4,2%)</td>
+                      <td class="py-1.5 px-2 text-right font-mono">1,000 (2,4%)</td>
+                      <td class="py-1.5 px-2.5 text-right font-mono">Valid</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+
+            <!-- Ringkasan Tahapan Analisis -->
+            <div class="border border-slate-200 rounded-xl p-3.5 bg-white space-y-2">
+              <h4 class="font-bold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="git-merge" class="w-4 h-4 text-blue-600"></i>
+                <span>Tahapan Analisis Spasial</span>
+              </h4>
+              <ol class="list-decimal pl-4 space-y-1.5 text-[11px] text-slate-600">
+                <li><strong>Standardisasi &amp; Reklasifikasi:</strong> Seluruh raster kriteria direklasifikasi menjadi skala ordinal 9 tingkat (Grade 1 = terendah hingga Grade 9 = tertinggi).</li>
+                <li><strong>Penyaringan Area Terlarang (Constraint):</strong> Kawasan hutan, sawah LP2B, badan air, serta buffer permukiman (500 m), jaringan listrik (100 m), dan jalan utama (100 m) dieliminasi menggunakan masker biner.</li>
+                <li><strong>Pembobotan AHP Dua Skenario:</strong> Membandingkan pembobotan berbasis literatur (Skenario 1) dan adaptasi kondisi topografi perbukitan lokal (Skenario 2) dengan rasio konsistensi CR &lt; 5%.</li>
+              </ol>
+            </div>
+          </div>
+
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
+  <!-- ===================================================================== -->
+  <script>
+    lucide.createIcons();
+
+    let heroMapInitialized = false;
+    let mapInitialized = false;
+    let map = null;
+    let heroMap = null;
+    let currentBasemap = null;
+
+    const PASURUAN_BOUNDS = [
+      [-7.896330470146005, 112.5590985158682],
+      [-7.553921631280382, 113.15274636048673]
+    ];
+
+    // =========================================================================
+    // 1. INISIALISASI PETA PREVIEW DI LANDING PAGE (BATAS KAB, KEC & SKENARIO 1)
+    // =========================================================================
+    function initHeroPreviewMap() {
+      if (heroMapInitialized) return;
+      heroMap = L.map('hero-preview-map', {
+        zoomControl: true,
+        attributionControl: false
+      }).fitBounds(PASURUAN_BOUNDS);
+
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 18
+      }).addTo(heroMap);
+
+      // Tampilkan Hasil Skenario 1 secara default
+      if (typeof json_skenario1_2 !== 'undefined') {
+        L.geoJSON(json_skenario1_2, {
+          style: (f) => getSuitabilityStyleByDN(f.properties.DN),
+          onEachFeature: (f, l) => l.bindPopup(createReclassPopup('Kesesuaian PLTS – Skenario 1', f.properties.DN, 'skenario1'))
+        }).addTo(heroMap);
+      }
+
+      // Tampilkan Batas Kecamatan
+      if (typeof json_Batas_kecamatan_poly_1 !== 'undefined') {
+        L.geoJSON(json_Batas_kecamatan_poly_1, {
+          style: { color: '#e2e8f0', weight: 0.9, dashArray: '3,3', fillColor: 'transparent', fillOpacity: 0 }
+        }).addTo(heroMap);
+      }
+
+      // Tampilkan Batas Kabupaten Pasuruan
+      if (typeof json_Batas_kabPasuruan_0 !== 'undefined') {
+        L.geoJSON(json_Batas_kabPasuruan_0, {
+          style: { color: '#38bdf8', weight: 2.2, fillColor: 'transparent', fillOpacity: 0 }
+        }).addTo(heroMap);
+      }
+
+      heroMapInitialized = true;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initHeroPreviewMap();
+    });
+
+    // =========================================================================
+    // 2. NAVIGASI LANDING PAGE <-> FULL WEBGIS
+    // =========================================================================
+    function openWebGIS(defaultTab = 'ringkasan') {
+      document.getElementById('landing-view').classList.add('hidden');
+      const webgisEl = document.getElementById('webgis-view');
+      webgisEl.classList.remove('hidden');
+      webgisEl.classList.add('flex');
+
+      if (!mapInitialized) {
+        initLeafletMap();
+        mapInitialized = true;
+      } else {
+        setTimeout(() => map.invalidateSize(), 100);
+      }
+
+      switchTab(defaultTab);
+    }
+
+    function showLandingPage() {
+      const webgisEl = document.getElementById('webgis-view');
+      webgisEl.classList.add('hidden');
+      webgisEl.classList.remove('flex');
+      document.getElementById('landing-view').classList.remove('hidden');
+      if (heroMap) {
+        setTimeout(() => heroMap.invalidateSize(), 100);
+      }
+    }
+
+    // =========================================================================
+    // 3. FUNGSI SIMBOLOGI & POPUP INTERAKTIF (REKLASIFIKASI & KUGI)
+    // =========================================================================
+    function getSuitabilityStyleByDN(dnVal) {
+      const dn = Number(dnVal);
+      let fillColor = '#cbd5e1';
+      if (dn === 4 || dn >= 7) fillColor = '#b30000';
+      else if (dn === 3 || (dn >= 5 && dn < 7)) fillColor = '#fc8d59';
+      else if (dn === 2 || (dn >= 3 && dn < 5)) fillColor = '#fdcc8a';
+      else if (dn === 1 || (dn >= 1 && dn < 3)) fillColor = '#fef0d9';
+
+      return {
+        fillColor: fillColor,
+        weight: 0.2,
+        opacity: 0.6,
+        color: fillColor,
+        fillOpacity: 0.85
+      };
+    }
+
+    function getCriteriaStyleByDN(dnVal, palette) {
+      const dn = Number(dnVal);
+      const idx = Math.max(0, Math.min(8, Math.round(dn) - 1));
+      const color = palette[idx] || palette[4];
+      return {
+        fillColor: color,
+        weight: 0.15,
+        color: color,
+        fillOpacity: 0.78
+      };
+    }
+
+    const PALETTE_ORANGE = ['#fff5eb', '#fee6ce', '#fdd0a2', '#fdae6b', '#fd8d3c', '#f16913', '#d94801', '#a63603', '#7f2704'];
+    const PALETTE_BLUE   = ['#f7fbff', '#deebf7', '#c6dbef', '#9ecae1', '#6baed6', '#4292c6', '#2171b5', '#08519c', '#08306b'];
+    const PALETTE_TEAL   = ['#f7fcfd', '#e5f5f9', '#ccece6', '#99d8c9', '#66c2a4', '#41ae76', '#238b45', '#006d2c', '#00441b'];
+    const PALETTE_PURPLE = ['#fcfbfd', '#efedf5', '#dadaeb', '#bcbddc', '#9e9ac8', '#807dba', '#6a51a3', '#54278f', '#3f007d'];
+
+    function getGradeExplanation(type, dnVal) {
+      const dn = Number(dnVal);
+      if (type === 'skenario1' || type === 'skenario2') {
+        if (dn === 4 || dn >= 7) return {
+          badge: 'Sangat Sesuai (Best Suitable)',
+          desc: 'Memiliki kombinasi optimal radiasi matahari tinggi, topografi datar, dan kedekatan dengan jaringan listrik serta jalan utama. Sangat direkomendasikan untuk pembangunan PLTS skala besar.'
+        };
+        if (dn === 3 || (dn >= 5 && dn < 7)) return {
+          badge: 'Sesuai (Suitable)',
+          desc: 'Memenuhi syarat teknis pembangunan PLTS dengan potensi iradiasi dan aksesibilitas yang baik, namun memiliki sedikit keterbatasan minor pada topografi atau jarak infrastruktur.'
+        };
+        if (dn === 2 || (dn >= 3 && dn < 5)) return {
+          badge: 'Cukup Sesuai (Moderately Suitable)',
+          desc: 'Layak secara terbatas; umumnya berada di area perbukitan landai atau agak jauh dari jaringan transmisi sehingga memerlukan biaya rekayasa sipil dan interkoneksi lebih tinggi.'
+        };
+        return {
+          badge: 'Kurang Sesuai (Marginally Suitable)',
+          desc: 'Tingkat kesesuaian rendah akibat kombinasi elevasi tinggi, kemiringan lereng curam, atau jarak yang jauh dari infrastruktur pendukung.'
+        };
+      }
+
+      const explanations = {
+        ghi: {
+          title: 'Reklasifikasi Radiasi Matahari (GHI)',
+          detail: dn >= 7
+            ? 'Potensi iradiasi surya sangat tinggi (>5,26 kWh/m²/hari), optimal untuk memaksimalkan produksi energi listrik fotovoltaik.'
+            : dn >= 4
+              ? 'Potensi iradiasi surya menengah (4,15–5,26 kWh/m²/hari), masih memenuhi kelayakan teknis dan ekonomi PLTS.'
+              : 'Potensi iradiasi surya rendah (<4,15 kWh/m²/hari) akibat tutupan awan pegunungan.'
+        },
+        tas: {
+          title: 'Reklasifikasi Suhu Udara (TAS)',
+          detail: dn >= 7
+            ? 'Suhu udara relatif sejuk sehingga menjaga efisiensi konversi sel fotovoltaik silikon tetap optimal tanpa rugi-rugi panas berlebih.'
+            : dn >= 4
+              ? 'Suhu udara menengah dengan penurunan efisiensi termal modul surya pada tingkat moderat.'
+              : 'Suhu udara permukaan tinggi (≥23,05 °C) yang dapat menurunkan efisiensi kerja panel surya sekitar 0,4–0,5% per °C.'
+        },
+        hurs: {
+          title: 'Reklasifikasi Kelembapan Relatif (HURS)',
+          detail: dn >= 7
+            ? 'Kelembapan udara rendah (<62,3%), meminimalkan penyerapan radiasi surya oleh uap air atmosfer.'
+            : dn >= 4
+              ? 'Kelembapan udara sedang dengan atenuasi atmosferik tingkat menengah.'
+              : 'Kelembapan udara tinggi (>66,3%) yang meningkatkan hamburan dan serapan radiasi matahari.'
+        },
+        dem: {
+          title: 'Reklasifikasi Elevasi Lahan (DEMNAS)',
+          detail: dn >= 7
+            ? 'Dataran rendah (<300 mdpl) yang sangat mendukung kemudahan mobilisasi alat berat dan konstruksi fondasi panel surya.'
+            : dn >= 4
+              ? 'Wilayah dataran menengah hingga perbukitan rendah (300–600 mdpl).'
+              : 'Dataran tinggi hingga pegunungan (>600 mdpl) dengan tantangan aksesibilitas konstruksi tinggi.'
+        },
+        kabellistrik: {
+          title: 'Reklasifikasi Jarak Jaringan Listrik (Gp)',
+          detail: dn >= 7
+            ? 'Sangat dekat dengan jaringan listrik (≤3,4 km), menekan biaya investasi pembangunan saluran interkoneksi ke gardu induk.'
+            : dn >= 4
+              ? 'Jarak menengah dari jaringan listrik (3,4–6,7 km), memerlukan jalur penyambungan tambahan.'
+              : 'Jauh dari jaringan listrik eksisting (>6,7 km), meningkatkan biaya infrastruktur transmisi.'
+        },
+        jalan: {
+          title: 'Reklasifikasi Jarak Jalan Utama (Rp)',
+          detail: dn >= 7
+            ? 'Akses sangat dekat dengan jalan utama (≤3,4 km), mempermudah pengangkutan modul surya, inverter, dan transformator.'
+            : dn >= 4
+              ? 'Jarak menengah dari jaringan jalan utama (3,4–6,7 km).'
+              : 'Jauh dari akses jalan utama (>6,7 km), memerlukan pembangunan jalan akses baru.'
+        },
+        pemukiman: {
+          title: 'Reklasifikasi Jarak Permukiman (Sp)',
+          detail: dn >= 7
+            ? 'Jarak optimal dari kawasan permukiman (di luar buffer 500 m namun terjangkau untuk distribusi beban lokal).'
+            : dn >= 4
+              ? 'Jarak menengah dari kawasan permukiman.'
+              : 'Sangat jauh dari pusat permukiman atau mendekati zona penyangga.'
+        }
+      };
+
+      const item = explanations[type] || { title: 'Hasil Reklasifikasi Kriteria', detail: 'Skor kesesuaian spasial pada skala Grade 1 (terendah) hingga Grade 9 (tertinggi).' };
+      return {
+        badge: item.title,
+        desc: `Grade ${dn} dari 9: ${item.detail}`
+      };
+    }
+
+    function createReclassPopup(title, dnVal, typeKey) {
+      const info = getGradeExplanation(typeKey, dnVal);
+      return `
+        <div class="text-xs font-sans">
+          <div class="bg-blue-700 text-white px-4 py-2.5 text-center">
+            <h4 class="font-bold text-xs tracking-wide">${title}</h4>
+          </div>
+          <div class="p-4 bg-white text-center space-y-2">
+            <span class="text-[10px] uppercase tracking-wider font-semibold text-slate-400 block">Nilai Skor / Grade</span>
+            <div class="text-3xl font-black text-blue-700 leading-none py-1">
+              Grade ${dnVal}
+            </div>
+            <div class="inline-block px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-800 font-bold text-[11px] border border-blue-200">
+              ${info.badge}
+            </div>
+            <p class="text-[11px] text-slate-600 leading-relaxed pt-1 border-t border-slate-100 text-left">
+              ${info.desc}
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    function createKugiVectorPopup(props, layerTitle, extraFields = []) {
+      const namaObjek = props.NAMOBJ || props.WADMKC || props.WADMKK || layerTitle;
+      const fcode = props.FCODE || '-';
+      const remark = props.REMARK || layerTitle;
+      const srs = props.SRS_ID || 'EPSG:32749';
+      let luasText = '-';
+      if (props.LUASWH) luasText = `${Number(props.LUASWH).toFixed(2)} km²`;
+      else if (props.luas) luasText = `${Number(props.luas).toFixed(2)} ha`;
+      else if (props.SHAPE_Area) luasText = `${(Number(props.SHAPE_Area) * 10000).toFixed(2)} ha`;
+      else if (props.SHAPE_Leng) luasText = `Panjang: ${Number(props.SHAPE_Leng).toFixed(1)} m`;
+
+      let extraRows = '';
+      extraFields.forEach(f => {
+        if (props[f.key] !== null && props[f.key] !== undefined && props[f.key] !== '') {
+          extraRows += `
+            <div class="flex justify-between border-b border-slate-100 pb-1">
+              <span class="text-slate-500">${f.label}:</span>
+              <span class="font-medium text-slate-800 text-right">${props[f.key]}</span>
+            </div>
+          `;
+        }
+      });
+
+      return `
+        <div class="text-xs font-sans">
+          <div class="bg-blue-700 text-white px-3.5 py-2.5 text-center">
+            <h4 class="font-bold text-xs">${layerTitle}</h4>
+            <span class="text-[10px] font-mono text-blue-200">${fcode}</span>
+          </div>
+          <div class="p-3 space-y-1.5 bg-white">
+            <div class="flex justify-between border-b border-slate-100 pb-1">
+              <span class="text-slate-500">Nama Objek (NAMOBJ):</span>
+              <span class="font-bold text-slate-900 text-right">${namaObjek}</span>
+            </div>
+            ${props.WADMKC ? `
+            <div class="flex justify-between border-b border-slate-100 pb-1">
+              <span class="text-slate-500">Kecamatan:</span>
+              <span class="font-semibold text-slate-800">${props.WADMKC}</span>
+            </div>` : ''}
+            <div class="flex justify-between border-b border-slate-100 pb-1">
+              <span class="text-slate-500">Keterangan (REMARK):</span>
+              <span class="text-slate-700 text-right">${remark}</span>
+            </div>
+            ${extraRows}
+            <div class="flex justify-between border-b border-slate-100 pb-1">
+              <span class="text-slate-500">Dimensi / Luas:</span>
+              <span class="font-mono font-semibold text-slate-800">${luasText}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-500">Sistem Koordinat:</span>
+              <span class="font-mono text-slate-600">${srs}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 4. INISIALISASI PETA UTAMA (DEFAULT: BATAS KAB, KECAMATAN & SKENARIO 1)
+    // =========================================================================
+    let mapLayers = {};
+    const CONSTRAINT_KEYS = [
+      'hutan_tinggi', 'hutan_rendah', 'hutan_mangrove',
+      'sawah', 'sungai', 'danau', 'empang',
+      'pemukiman_500m', 'kabellistrik_100m', 'jalan_100m'
+    ];
+
+    function initLeafletMap() {
+      map = L.map('map', {
+        zoomControl: false,
+        maxZoom: 28,
+        minZoom: 1
+      }).fitBounds(PASURUAN_BOUNDS);
+
+      L.control.zoom({ position: 'topright' }).addTo(map);
+      L.control.scale({ position: 'bottomleft', imperial: false }).addTo(map);
+      map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+
+      // Basemap Tunggal: Esri World Imagery
+      currentBasemap = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri',
+        maxZoom: 20
+      }).addTo(map);
+
+      map.on('mousemove', function (e) {
+        const lat = e.latlng.lat.toFixed(5);
+        const lng = e.latlng.lng.toFixed(5);
+        const ns = lat < 0 ? 'LS' : 'LU';
+        document.getElementById('cursor-coords').textContent = `${Math.abs(lat)}° ${ns}, ${lng}° BT`;
+      });
+
+      const panes = [
+        ['pane_criteria', 401],
+        ['pane_skenario1', 402],
+        ['pane_skenario2', 403],
+        ['pane_constraint', 404],
+        ['pane_admin', 406]
+      ];
+      panes.forEach(([name, z]) => {
+        map.createPane(name);
+        map.getPane(name).style.zIndex = z;
+      });
+
+      mapLayers = {
+        // Skenario 1 aktif saat web dibuka (.addTo(map))
+        skenario1: (typeof json_skenario1_2 !== 'undefined')
+          ? L.geoJSON(json_skenario1_2, {
+              pane: 'pane_skenario1',
+              style: (f) => getSuitabilityStyleByDN(f.properties.DN),
+              onEachFeature: (f, l) => l.bindPopup(createReclassPopup('Kesesuaian PLTS – Skenario 1', f.properties.DN, 'skenario1'))
+            }).addTo(map)
+          : L.layerGroup(),
+
+        // Skenario 2 tidak aktif saat awal dibuka (bisa dicentang manual)
+        skenario2: (typeof json_skenario2_3 !== 'undefined')
+          ? L.geoJSON(json_skenario2_3, {
+              pane: 'pane_skenario2',
+              style: (f) => getSuitabilityStyleByDN(f.properties.DN),
+              onEachFeature: (f, l) => l.bindPopup(createReclassPopup('Kesesuaian PLTS – Skenario 2', f.properties.DN, 'skenario2'))
+            })
+          : L.layerGroup(),
+
+        // Batas Kabupaten Pasuruan aktif saat awal dibuka
+        batas_kab: (typeof json_Batas_kabPasuruan_0 !== 'undefined')
+          ? L.geoJSON(json_Batas_kabPasuruan_0, {
+              pane: 'pane_admin',
+              style: { color: '#ffffff', weight: 2.5, fillColor: 'transparent', fillOpacity: 0 },
+              onEachFeature: (f, l) => l.bindPopup(createKugiVectorPopup(f.properties, 'Batas Administrasi Kabupaten'))
+            }).addTo(map)
+          : L.layerGroup(),
+
+        // Batas Kecamatan aktif saat awal dibuka
+        batas_kec: (typeof json_Batas_kecamatan_poly_1 !== 'undefined')
+          ? L.geoJSON(json_Batas_kecamatan_poly_1, {
+              pane: 'pane_admin',
+              style: { color: '#e2e8f0', weight: 1.0, dashArray: '4,4', fillColor: 'transparent', fillOpacity: 0 },
+              onEachFeature: (f, l) => {
+                const namaKec = f.properties.NAMOBJ || f.properties.WADMKC || '';
+                if (namaKec) {
+                  l.bindTooltip(namaKec, { permanent: true, direction: 'center', className: 'kecamatan-label' });
+                }
+                l.bindPopup(createKugiVectorPopup(f.properties, 'Wilayah Administrasi Kecamatan'));
+              }
+            }).addTo(map)
+          : L.layerGroup(),
+
+        ghi: (typeof json_reclass_ghi_5 !== 'undefined')
+          ? L.geoJSON(json_reclass_ghi_5, {
+              pane: 'pane_criteria',
+              style: (f) => getCriteriaStyleByDN(f.properties.DN, PALETTE_ORANGE),
+              onEachFeature: (f, l) => l.bindPopup(createReclassPopup('GHI – Radiasi Matahari Horizontal Global', f.properties.DN, 'ghi'))
+            })
+          : L.layerGroup(),
+
+        tas: (typeof json_reclass_tas_8 !== 'undefined')
+          ? L.geoJSON(json_reclass_tas_8, {
+              pane: 'pane_criteria',
+              style: (f) => getCriteriaStyleByDN(f.properties.DN, PALETTE_ORANGE),
+              onEachFeature: (f, l) => l.bindPopup(createReclassPopup('TAS – Suhu Udara Dekat Permukaan', f.properties.DN, 'tas'))
+            })
+          : L.layerGroup(),
+
+        hurs: (typeof json_reclass_hurs_7 !== 'undefined')
+          ? L.geoJSON(json_reclass_hurs_7, {
+              pane: 'pane_criteria',
+              style: (f) => getCriteriaStyleByDN(f.properties.DN, PALETTE_TEAL),
+              onEachFeature: (f, l) => l.bindPopup(createReclassPopup('HURS – Kelembapan Relatif Udara', f.properties.DN, 'hurs'))
+            })
+          : L.layerGroup(),
+
+        dem: (typeof json_reclass_dem_6 !== 'undefined')
+          ? L.geoJSON(json_reclass_dem_6, {
+              pane: 'pane_criteria',
+              style: (f) => getCriteriaStyleByDN(f.properties.DN, PALETTE_PURPLE),
+              onEachFeature: (f, l) => l.bindPopup(createReclassPopup('DEMNAS – Elevasi / Ketinggian Lahan', f.properties.DN, 'dem'))
+            })
+          : L.layerGroup(),
+
+        kabellistrik: (typeof json_reclass_kabellistrik_fix_4 !== 'undefined')
+          ? L.geoJSON(json_reclass_kabellistrik_fix_4, {
+              pane: 'pane_criteria',
+              style: (f) => getCriteriaStyleByDN(f.properties.DN, PALETTE_BLUE),
+              onEachFeature: (f, l) => l.bindPopup(createReclassPopup('Jarak Jaringan Listrik (Gp)', f.properties.DN, 'kabellistrik'))
+            })
+          : L.layerGroup(),
+
+        jalan: (typeof json_reclass_jalan_17 !== 'undefined')
+          ? L.geoJSON(json_reclass_jalan_17, {
+              pane: 'pane_criteria',
+              style: (f) => getCriteriaStyleByDN(f.properties.DN, PALETTE_BLUE),
+              onEachFeature: (f, l) => l.bindPopup(createReclassPopup('Jarak Jalan Utama (Rp)', f.properties.DN, 'jalan'))
+            })
+          : L.layerGroup(),
+
+        pemukiman: (typeof json_reclass_pemukiman_9 !== 'undefined')
+          ? L.geoJSON(json_reclass_pemukiman_9, {
+              pane: 'pane_criteria',
+              style: (f) => getCriteriaStyleByDN(f.properties.DN, PALETTE_TEAL),
+              onEachFeature: (f, l) => l.bindPopup(createReclassPopup('Jarak Permukiman (Sp)', f.properties.DN, 'pemukiman'))
+            })
+          : L.layerGroup(),
+
+        // Constraint Area (10 Layer Vektor KUGI)
+        hutan_tinggi: (typeof json_hutanlahantinggi_10 !== 'undefined')
+          ? L.geoJSON(json_hutanlahantinggi_10, {
+              pane: 'pane_constraint',
+              style: { fillColor: '#065f46', color: '#064e3b', weight: 0.8, fillOpacity: 0.7 },
+              onEachFeature: (f, l) => l.bindPopup(createKugiVectorPopup(f.properties, 'Constraint: Hutan Lahan Tinggi', [{ key: 'TKTHLT', label: 'Tingkat Hutan' }]))
+            })
+          : L.layerGroup(),
+
+        hutan_rendah: (typeof json_hutanlahanrendah_11 !== 'undefined')
+          ? L.geoJSON(json_hutanlahanrendah_11, {
+              pane: 'pane_constraint',
+              style: { fillColor: '#059669', color: '#047857', weight: 0.8, fillOpacity: 0.7 },
+              onEachFeature: (f, l) => l.bindPopup(createKugiVectorPopup(f.properties, 'Constraint: Hutan Lahan Rendah', [{ key: 'TKTHLR', label: 'Tingkat Hutan' }]))
+            })
+          : L.layerGroup(),
+
+        hutan_mangrove: (typeof json_hutanmangrove_12 !== 'undefined')
+          ? L.geoJSON(json_hutanmangrove_12, {
+              pane: 'pane_constraint',
+              style: { fillColor: '#0d9488', color: '#0f766e', weight: 0.8, fillOpacity: 0.75 },
+              onEachFeature: (f, l) => l.bindPopup(createKugiVectorPopup(f.properties, 'Constraint: Hutan Mangrove', [{ key: 'JNHTMG', label: 'Jenis Mangrove' }]))
+            })
+          : L.layerGroup(),
+
+        sawah: (typeof json_sawah_13 !== 'undefined')
+          ? L.geoJSON(json_sawah_13, {
+              pane: 'pane_constraint',
+              style: { fillColor: '#84cc16', color: '#65a30d', weight: 0.6, fillOpacity: 0.65 },
+              onEachFeature: (f, l) => l.bindPopup(createKugiVectorPopup(f.properties, 'Constraint: Sawah / LP2B', [{ key: 'JNSSWH', label: 'Jenis Sawah' }, { key: 'TNMSWH', label: 'Tanaman' }]))
+            })
+          : L.layerGroup(),
+
+        sungai: (typeof json_sungai_14 !== 'undefined')
+          ? L.geoJSON(json_sungai_14, {
+              pane: 'pane_constraint',
+              style: { fillColor: '#0ea5e9', color: '#0284c7', weight: 0.8, fillOpacity: 0.8 },
+              onEachFeature: (f, l) => l.bindPopup(createKugiVectorPopup(f.properties, 'Constraint: Badan Air – Sungai', [{ key: 'KLSSNG', label: 'Kelas Sungai' }, { key: 'FNGAIR', label: 'Fungsi Air' }]))
+            })
+          : L.layerGroup(),
+
+        danau: (typeof json_danau_15 !== 'undefined')
+          ? L.geoJSON(json_danau_15, {
+              pane: 'pane_constraint',
+              style: { fillColor: '#3b82f6', color: '#1d4ed8', weight: 0.8, fillOpacity: 0.8 },
+              onEachFeature: (f, l) => l.bindPopup(createKugiVectorPopup(f.properties, 'Constraint: Badan Air – Danau', [{ key: 'OTODAN', label: 'Otoritas Danau' }]))
+            })
+          : L.layerGroup(),
+
+        empang: (typeof json_empang_16 !== 'undefined')
+          ? L.geoJSON(json_empang_16, {
+              pane: 'pane_constraint',
+              style: { fillColor: '#06b6d4', color: '#0891b2', weight: 0.8, fillOpacity: 0.75 },
+              onEachFeature: (f, l) => l.bindPopup(createKugiVectorPopup(f.properties, 'Constraint: Badan Air – Empang / Tambak'))
+            })
+          : L.layerGroup(),
+
+        pemukiman_500m: (typeof json_pemukiman_500m_18 !== 'undefined')
+          ? L.geoJSON(json_pemukiman_500m_18, {
+              pane: 'pane_constraint',
+              style: { fillColor: '#f59e0b', color: '#d97706', weight: 0.8, fillOpacity: 0.65 },
+              onEachFeature: (f, l) => l.bindPopup(createKugiVectorPopup(f.properties, 'Constraint: Buffer Permukiman 500 m'))
+            })
+          : L.layerGroup(),
+
+        kabellistrik_100m: (typeof json_kabellistrik_100m_19 !== 'undefined')
+          ? L.geoJSON(json_kabellistrik_100m_19, {
+              pane: 'pane_constraint',
+              style: { fillColor: '#9333ea', color: '#7e22ce', weight: 1.0, fillOpacity: 0.75 },
+              onEachFeature: (f, l) => l.bindPopup(createKugiVectorPopup(f.properties, 'Constraint: Buffer Kabel Listrik 100 m', [{ key: 'DAYA', label: 'Kapasitas Daya' }, { key: 'PSSKBL', label: 'Posisi Kabel' }]))
+            })
+          : L.layerGroup(),
+
+        jalan_100m: (typeof json_jalan_100m_20 !== 'undefined')
+          ? L.geoJSON(json_jalan_100m_20, {
+              pane: 'pane_constraint',
+              style: { fillColor: '#e11d48', color: '#be123c', weight: 1.0, fillOpacity: 0.75 },
+              onEachFeature: (f, l) => l.bindPopup(createKugiVectorPopup(f.properties, 'Constraint: Buffer Jalan Utama 100 m', [{ key: 'KLSRJL', label: 'Kelas Jalan' }, { key: 'MATRJL', label: 'Material Jalan' }]))
+            })
+          : L.layerGroup()
+      };
+
+      updateDynamicLegend();
+    }
+
+    function flyToKecamatan(lat, lng) {
+      if (!map) return;
+      map.flyTo([-Math.abs(lat), lng], 13, { duration: 1.0 });
+    }
+
+    function toggleLayer(layerKey, isChecked) {
+      const layer = mapLayers[layerKey];
+      if (!layer || !map) return;
+      if (isChecked) map.addLayer(layer);
+      else map.removeLayer(layer);
+
+      if (CONSTRAINT_KEYS.includes(layerKey)) {
+        const allChecked = CONSTRAINT_KEYS.every(k => document.getElementById('chk-' + k).checked);
+        document.getElementById('chk-all_constraints').checked = allChecked;
+      }
+
+      updateDynamicLegend();
+    }
+
+    function toggleAllConstraints(isChecked) {
+      CONSTRAINT_KEYS.forEach(key => {
+        const chk = document.getElementById('chk-' + key);
+        if (chk) chk.checked = isChecked;
+        const layer = mapLayers[key];
+        if (layer && map) {
+          if (isChecked) map.addLayer(layer);
+          else map.removeLayer(layer);
+        }
+      });
+      updateDynamicLegend();
+    }
+
+    // =========================================================================
+    // 5. LEGENDA DINAMIS SESUAI LAYER AKTIF
+    // =========================================================================
+    function updateDynamicLegend() {
+      const legendEl = document.getElementById('dynamic-legend');
+      let html = `<div class="font-bold text-blue-800 border-b border-blue-100 pb-1 flex items-center justify-between">
+                    <span>Legenda Peta Aktif</span>
+                    <span class="text-[10px] font-normal text-slate-400">Simbologi</span>
+                  </div>`;
+      let hasActive = false;
+
+      if (document.getElementById('chk-batas_kab').checked || document.getElementById('chk-batas_kec').checked) {
+        hasActive = true;
+        html += `
+          <div class="space-y-1">
+            ${document.getElementById('chk-batas_kab').checked ? `<div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-xs border-2 border-slate-900 inline-block"></span><span>Batas Kabupaten Pasuruan</span></div>` : ''}
+            ${document.getElementById('chk-batas_kec').checked ? `<div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-xs border border-slate-500 border-dashed inline-block"></span><span>Batas Kecamatan</span></div>` : ''}
+          </div>
+        `;
+      }
+
+      if (document.getElementById('chk-skenario1').checked || document.getElementById('chk-skenario2').checked) {
+        hasActive = true;
+        html += `
+          <div class="space-y-1 pt-1 border-t border-slate-100">
+            <p class="font-semibold text-[11px] text-slate-700">Tingkat Kesesuaian PLTS (Skor WLC)</p>
+            <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-xs bg-[#b30000]"></span><span>7–9 : Sangat Sesuai (Best Suitable)</span></div>
+            <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-xs bg-[#fc8d59]"></span><span>5–7 : Sesuai</span></div>
+            <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-xs bg-[#fdcc8a]"></span><span>3–5 : Cukup Sesuai</span></div>
+            <div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-xs bg-[#fef0d9] border border-slate-300"></span><span>1–3 : Kurang Sesuai</span></div>
+          </div>
+        `;
+      }
+
+      const anyCriteria = ['ghi', 'tas', 'hurs', 'dem', 'kabellistrik', 'jalan', 'pemukiman']
+        .some(id => document.getElementById('chk-' + id).checked);
+      if (anyCriteria) {
+        hasActive = true;
+        html += `
+          <div class="space-y-1 pt-1 border-t border-slate-100">
+            <p class="font-semibold text-[11px] text-slate-700">Skor Reklasifikasi Kriteria (Grade 1–9)</p>
+            <div class="h-2.5 w-full rounded bg-gradient-to-r from-slate-100 via-blue-400 to-blue-900 border border-slate-200"></div>
+            <div class="flex justify-between text-[10px] text-slate-500">
+              <span>Grade 1 (Rendah)</span>
+              <span>Grade 9 (Tinggi)</span>
+            </div>
+          </div>
+        `;
+      }
+
+      const anyConstraint = CONSTRAINT_KEYS.some(id => document.getElementById('chk-' + id).checked);
+      if (anyConstraint) {
+        hasActive = true;
+        html += `
+          <div class="space-y-1 pt-1 border-t border-slate-100">
+            <p class="font-semibold text-[11px] text-slate-700">Area Terlarang (Constraint)</p>
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-xs bg-emerald-700"></span><span>Kawasan Hutan (Tinggi, Rendah, Mangrove)</span></div>
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-xs bg-lime-500"></span><span>Sawah / LP2B</span></div>
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-xs bg-sky-500"></span><span>Badan Air (Sungai, Danau, Empang)</span></div>
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-xs bg-amber-500"></span><span>Buffer Permukiman 500 m</span></div>
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-xs bg-purple-600"></span><span>Buffer Kabel Listrik 100 m</span></div>
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-xs bg-rose-600"></span><span>Buffer Jalan Utama 100 m</span></div>
+          </div>
+        `;
+      }
+
+      if (!hasActive) {
+        html += `<p class="text-slate-400 italic text-[11px]">Tidak ada layer tematik aktif.</p>`;
+      }
+
+      legendEl.innerHTML = html;
+    }
+
+    // =========================================================================
+    // 6. GRAFIK STATISTIK INTERAKTIF (PLOTLY.JS)
+    // =========================================================================
+    let chartsInitialized = false;
+
+    function renderPlotlyCharts() {
+      const commonFont = { family: 'Inter, sans-serif', size: 11, color: '#334155' };
+      const plotConfig = { responsive: true, displayModeBar: false };
+
+      Plotly.newPlot('chart-donut', [{
+        type: 'pie',
+        hole: 0.55,
+        values: [1215.79, 277.50],
+        labels: ['Area Terlarang (Constraint)', 'Area Tersedia (Available)'],
+        textinfo: 'percent',
+        textposition: 'inside',
+        marker: {
+          colors: ['#e11d48', '#2563eb'],
+          line: { color: '#ffffff', width: 2 }
+        },
+        hovertemplate: '<b>%{label}</b><br>Luas: %{value:,.2f} km²<br>Proporsi: %{percent}<extra></extra>'
+      }], {
+        margin: { t: 10, b: 45, l: 10, r: 10 },
+        font: commonFont,
+        showlegend: true,
+        legend: { orientation: 'h', y: -0.18, x: 0.5, xanchor: 'center', font: { size: 10 } },
+        annotations: [{
+          text: '<b>1.493,29</b><br>km²',
+          x: 0.5, y: 0.5,
+          font: { size: 12, color: '#0f172a' },
+          showarrow: false
+        }]
+      }, plotConfig);
+
+      const classes = ['Kurang Sesuai<br>(1–3)', 'Cukup Sesuai<br>(3–5)', 'Sesuai<br>(5–7)', 'Sangat Sesuai<br>(7–9)'];
+      const s1Area = [4.16, 68.54, 166.38, 38.42];
+      const s1Pct  = ['0,28%', '4,59%', '11,14%', '2,57%'];
+      const s2Area = [6.94, 79.36, 159.56, 31.64];
+      const s2Pct  = ['0,46%', '5,31%', '10,69%', '2,12%'];
+
+      Plotly.newPlot('chart-bar-suitability', [
+        {
+          name: 'Skenario 1 (Ruiz dkk.)',
+          type: 'bar',
+          x: classes,
+          y: s1Area,
+          customdata: s1Pct,
+          marker: { color: '#60a5fa' },
+          hovertemplate: '<b>Skenario 1 – %{x}</b><br>Luas: %{y:,.2f} km² (%{customdata})<extra></extra>'
+        },
+        {
+          name: 'Skenario 2 (Adaptasi Topografi)',
+          type: 'bar',
+          x: classes,
+          y: s2Area,
+          customdata: s2Pct,
+          marker: { color: '#1d4ed8' },
+          hovertemplate: '<b>Skenario 2 – %{x}</b><br>Luas: %{y:,.2f} km² (%{customdata})<extra></extra>'
+        }
+      ], {
+        barmode: 'group',
+        margin: { t: 10, b: 65, l: 45, r: 10 },
+        font: commonFont,
+        yaxis: { title: 'Luas (km²)', gridcolor: '#f1f5f9' },
+        xaxis: { tickfont: { size: 10 } },
+        legend: { orientation: 'h', y: -0.30, x: 0.5, xanchor: 'center', font: { size: 10 } }
+      }, plotConfig);
+
+      const criteria = [
+        'HURS (Kelembapan)',
+        'DEMNAS (Elevasi)',
+        'Aspect (Arah)',
+        'Slope (Lereng)',
+        'TAS (Suhu)',
+        'Jarak Permukiman',
+        'Jarak Jalan',
+        'GHI (Radiasi)',
+        'Jarak Listrik'
+      ];
+      const wS1 = [0.019, 0.026, 0.036, 0.052, 0.086, 0.111, 0.148, 0.250, 0.272];
+      const wS2 = [0.025, 0.050, 0.030, 0.140, 0.055, 0.090, 0.140, 0.250, 0.220];
+
+      Plotly.newPlot('chart-bar-ahp', [
+        {
+          name: 'Skenario 1 (CR = 4,2%)',
+          type: 'bar',
+          orientation: 'h',
+          y: criteria,
+          x: wS1,
+          marker: { color: '#60a5fa' },
+          hovertemplate: '<b>%{y}</b><br>Bobot S1: %{x:.3f}<extra></extra>'
+        },
+        {
+          name: 'Skenario 2 (CR = 2,4%)',
+          type: 'bar',
+          orientation: 'h',
+          y: criteria,
+          x: wS2,
+          marker: { color: '#1d4ed8' },
+          hovertemplate: '<b>%{y}</b><br>Bobot S2: %{x:.3f}<extra></extra>'
+        }
+      ], {
+        barmode: 'group',
+        margin: { t: 10, b: 85, l: 115, r: 20 },
+        font: commonFont,
+        yaxis: {
+          automargin: true,
+          tickfont: { size: 10 }
+        },
+        legend: {
+          orientation: 'h',
+          y: -0.28,
+          x: 0.45,
+          xanchor: 'center',
+          font: { size: 10 }
+        }
+      }, plotConfig);
+
+      chartsInitialized = true;
+    }
+
+    function resizeCharts() {
+      if (!chartsInitialized) return;
+      ['chart-donut', 'chart-bar-suitability', 'chart-bar-ahp'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.closest('.hidden')) {
+          Plotly.Plots.resize(el);
+        }
+      });
+    }
+
+    // =========================================================================
+    // 7. KONTROL UI INTERAKTIF
+    // =========================================================================
+    function switchTab(tabName) {
+      const tabs = ['ringkasan', 'grafik', 'metodologi'];
+      tabs.forEach(t => {
+        const contentEl = document.getElementById('tab-' + t);
+        const btnEl = document.getElementById('tab-btn-' + t);
+        if (t === tabName) {
+          contentEl.classList.remove('hidden');
+          btnEl.className = 'py-2 px-2 text-xs font-semibold rounded-lg bg-white text-blue-700 shadow-xs border border-blue-200 transition cursor-pointer flex items-center justify-center gap-1.5';
+        } else {
+          contentEl.classList.add('hidden');
+          btnEl.className = 'py-2 px-2 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white/60 transition cursor-pointer flex items-center justify-center gap-1.5';
+        }
+      });
+
+      if (tabName === 'grafik') {
+        setTimeout(() => {
+          if (!chartsInitialized) {
+            renderPlotlyCharts();
+          }
+          resizeCharts();
+        }, 60);
+      }
+    }
+
+    let isSidebarOpen = true;
+    function toggleSidebar() {
+      const sidebar = document.getElementById('analytics-sidebar');
+      const mapSection = document.getElementById('map-section');
+      const label = document.getElementById('label-sidebar');
+      const icon = document.getElementById('icon-sidebar');
+
+      isSidebarOpen = !isSidebarOpen;
+
+      if (isSidebarOpen) {
+        sidebar.classList.remove('hidden');
+        mapSection.classList.remove('lg:w-full');
+        mapSection.classList.add('lg:w-[65%]');
+        label.textContent = 'Tutup Panel';
+        icon.setAttribute('data-lucide', 'panel-right-close');
+      } else {
+        sidebar.classList.add('hidden');
+        mapSection.classList.remove('lg:w-[65%]');
+        mapSection.classList.add('lg:w-full');
+        label.textContent = 'Buka Panel';
+        icon.setAttribute('data-lucide', 'panel-right-open');
+      }
+
+      lucide.createIcons();
+      setTimeout(() => {
+        if (map) map.invalidateSize();
+        resizeCharts();
+      }, 310);
+    }
+
+    let isLayerPanelExpanded = true;
+    function toggleLayerControl() {
+      const body = document.getElementById('layer-panel-body');
+      const icon = document.getElementById('layer-collapse-icon');
+      isLayerPanelExpanded = !isLayerPanelExpanded;
+
+      if (isLayerPanelExpanded) {
+        body.classList.remove('hidden');
+        icon.setAttribute('data-lucide', 'chevron-up');
+      } else {
+        body.classList.add('hidden');
+        icon.setAttribute('data-lucide', 'chevron-down');
+      }
+      lucide.createIcons();
+    }
+
+    window.addEventListener('resize', resizeCharts);
+  </script>
+</body>
+</html>
